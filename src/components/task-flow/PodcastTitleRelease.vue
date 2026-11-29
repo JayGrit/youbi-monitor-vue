@@ -60,7 +60,7 @@ watch([() => props.taskStatus, () => props.gateStatus], load, { immediate: true 
 </script>
 
 <template>
-  <section v-if="record?.generatedTitle || error" class="title-review">
+  <section v-if="record?.status === 'pending' || record?.generatedTitle || record?.podcastId || error" class="title-review">
     <div class="review-source">
       <img v-if="cover && !coverFailed" :src="cover" alt="原视频封面" @error="coverFailed = true" />
       <div v-else class="cover-placeholder">原视频封面不可用</div>
