@@ -8,6 +8,14 @@ import FollowerBarChart from '../components/new-youth/FollowerBarChart.vue'
 const data = ref(null)
 const loading = ref(false)
 const error = ref('')
+function draftExpiryLabel(expiresAt) {
+  const remaining = Date.parse(expiresAt) - clockNow.value
+  if (!Number.isFinite(remaining)) return ''
+  if (remaining <= 0) return '草稿已过期'
+  const days = Math.floor(remaining / 86400000)
+  return days ? `还有 ${days} 天过期` : '不到 1 天过期'
+}
+
 const pendingUploads = ref([])
 const scheduledUploads = ref([])
 const reviews = ref([])
@@ -109,6 +117,7 @@ async function refresh() {
     if (overview.status === 'fulfilled') data.value = overview.value
     else error.value = overview.reason?.message || String(overview.reason)
     if (uploads.status === 'fulfilled') {
+      clockNow.value = Date.now()
       pendingUploads.value = uploads.value?.items || []
       reviews.value = (uploads.value?.reviews || []).filter(item => item.step === 'release' && !item.blockedReason)
       uploadsError.value = ''
@@ -158,6 +167,7 @@ async function cancelSchedule(taskId) {
 }
 
 async function publishUpload(taskId) {
+  clockNow.value = Date.now()
   if (publishingTaskId.value) return
   publishingTaskId.value = taskId
   uploadsError.value = ''
@@ -241,7 +251,7 @@ onUnmounted(() => {
         <li v-for="item in pendingUploads" :key="item.taskId" class="ny-pending-row">
           <img v-if="item.coverUrl" class="ny-pending-cover" :src="normalizeResourceUrl(item.coverUrl)" alt="" loading="lazy" />
           <div v-else class="ny-pending-cover ny-pending-cover-empty">无封面</div>
-          <div class="ny-pending-title" :title="item.title">{{ item.title }} <small v-if="item.isChargingVideo">充电 · {{ item.chargingAmountYuan }} 元</small></div>
+          <div class="ny-pending-title" :title="item.title">{{ item.title }} <small v-if="item.isChargingVideo">充电 · {{ item.chargingAmountYuan }} 元</small><small v-if="item.draftExpiresAtUtc" class="ny-draft-expiry">{{ draftExpiryLabel(item.draftExpiresAtUtc) }}</small></div>
           <div class="ny-pending-actions">
             <button type="button" class="ny-publish-button" :disabled="Boolean(publishingTaskId)" @click="publishUpload(item.taskId)">
               {{ publishingTaskId === item.taskId ? '提交中…' : '放行发表' }}
@@ -280,7 +290,7 @@ onUnmounted(() => {
         <li v-for="item in scheduledVideos" :key="item.taskId" class="ny-pending-row">
           <img v-if="item.coverUrl" class="ny-pending-cover" :src="normalizeResourceUrl(item.coverUrl)" alt="" loading="lazy" />
           <div v-else class="ny-pending-cover ny-pending-cover-empty">无封面</div>
-          <div class="ny-pending-title" :title="item.title">{{ item.title }} <small v-if="item.isChargingVideo">充电 · {{ item.chargingAmountYuan }} 元</small><small> {{ formatScheduled(item.dispatchAtUtc) }} · {{ item.scheduleState === 'missed' ? (item.errorMessage || '定时发表失败') : item.scheduleState === 'queued' ? '已进入投稿队列' : item.scheduleState === 'waiting' ? '到点等待接纳' : '等待定时发表' }}</small></div>
+          <div class="ny-pending-title" :title="item.title">{{ item.title }} <small v-if="item.isChargingVideo">充电 · {{ item.chargingAmountYuan }} 元</small><small v-if="item.draftExpiresAtUtc" class="ny-draft-expiry">{{ draftExpiryLabel(item.draftExpiresAtUtc) }}</small><small> {{ formatScheduled(item.dispatchAtUtc) }} · {{ item.scheduleState === 'missed' ? (item.errorMessage || '定时发表失败') : item.scheduleState === 'queued' ? '已进入投稿队列' : item.scheduleState === 'waiting' ? '到点等待接纳' : '等待定时发表' }}</small></div>
           <div v-if="item.scheduleState !== 'missed'" class="ny-pending-actions">
             <button v-if="!item.isReview && item.scheduleState !== 'queued' && item.stageStatus !== 'running'" type="button" class="ny-publish-button" :disabled="Boolean(publishingTaskId)" @click="editCharging(item)">{{ item.isChargingVideo ? '修改充电设置' : '设为充电视频' }}</button>
             <button v-if="item.isReview" type="button" class="ny-publish-button" :disabled="Boolean(publishingTaskId)" @click="publishUpload(item.taskId)">立即投递</button>
