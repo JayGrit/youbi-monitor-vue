@@ -51,6 +51,13 @@ onUnmounted(() => document.removeEventListener('click', closeMore))
         </button>
         <button
           type="button"
+          :class="{ active: activePage === 'newyouth-submissions' && !flowPageOpen }"
+          @click="emit('openPage', 'newyouth-submissions')"
+        >
+          新青年投稿
+        </button>
+        <button
+          type="button"
           :class="{ active: activePage === 'submitter' && !flowPageOpen }"
           @click="emit('openPage', 'submitter')"
         >
