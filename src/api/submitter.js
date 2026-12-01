@@ -97,6 +97,10 @@ export function createSubmitterApi(submitterApiBase, service = 'submitter') {
       return postSubmitterJsonWithRetry(`${submitterApiBase}/videos/${encodeURIComponent(rowId)}/reject`, {}, describe('标记候选视频拒绝'))
     },
 
+    rejectVideos(ids) {
+      return postJson(`${submitterApiBase}/videos/reject`, { ids }, describe('批量拒稿候选视频'))
+    },
+
     withdrawVideo(rowId) {
       return postSubmitterJsonWithRetry(`${submitterApiBase}/videos/${encodeURIComponent(rowId)}/withdraw`, {}, describe('撤回已提交候选视频'))
     },

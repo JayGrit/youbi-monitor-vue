@@ -42,22 +42,13 @@ export function useSubmitterActions({
   }
 
   async function submitSelectedVideosToYoubi() {
-    await processSelectedVideos(false)
-  }
-
-  async function rejectSelectedSubmitterVideos() {
-    await processSelectedVideos(true)
-  }
-
-  async function processSelectedVideos(reject) {
     if (submitterBatchSubmitting.value || submitterSubmittingId.value || submitterRejectingId.value) return
     const selectedIds = submitterSelectedIds.value.slice()
     if (!selectedIds.length) return
     submitterBatchSubmitting.value = true
-    const operationId = reject ? submitterRejectingId : submitterSubmittingId
-    operationId.value = 'batch'
+    submitterSubmittingId.value = 'batch'
     submitterError.value = ''
-    submitterMessage.value = `正在批量${reject ? '拒稿' : '投稿'} ${formatNumber(selectedIds.length)} 条素材...`
+    submitterMessage.value = `正在批量投稿 ${formatNumber(selectedIds.length)} 条素材...`
     const processedIds = new Set()
     const failedMessages = []
     let skipped = 0
@@ -69,11 +60,6 @@ export function useSubmitterActions({
           continue
         }
         try {
-          if (reject) {
-            await rejectVideo(rowId, item)
-            processedIds.add(rowId)
-            continue
-          }
           const payload = await submitterApi.submitVideo(rowId)
           Object.assign(item, {
             ydbi_submitted: 1,
@@ -88,15 +74,10 @@ export function useSubmitterActions({
           failedMessages.push(`素材 ${rowId}: ${message}`)
         }
       }
-      if (reject) {
-        removeSubmitterSelection(processedIds)
-        await loadSubmitterVideos(true)
-      } else if (processedIds.size) {
+      if (processedIds.size) {
         removeSubmittedRows([...processedIds], submitterTotal)
       }
-      const parts = [reject
-        ? `已拒稿 ${formatNumber(processedIds.size)} 条`
-        : `已投稿 ${formatNumber(processedIds.size)} 条到 YouBi 待执行队列`]
+      const parts = [`已投稿 ${formatNumber(processedIds.size)} 条到 YouBi 待执行队列`]
       if (skipped) parts.push(`跳过 ${formatNumber(skipped)} 条`)
       if (failedMessages.length) parts.push(`失败 ${formatNumber(failedMessages.length)} 条`)
       submitterMessage.value = `${parts.join('，')}。`
@@ -104,7 +85,38 @@ export function useSubmitterActions({
         submitterError.value = [submitterError.value, ...failedMessages.slice(0, 3)].filter(Boolean).join('；')
       }
     } finally {
-      operationId.value = ''
+      submitterSubmittingId.value = ''
+      submitterBatchSubmitting.value = false
+    }
+  }
+
+  async function rejectSelectedSubmitterVideos() {
+    if (submitterBatchSubmitting.value || submitterSubmittingId.value || submitterRejectingId.value) return
+    const ids = submitterSelectedIds.value.slice()
+    if (!ids.length) return
+
+    submitterBatchSubmitting.value = true
+    submitterRejectingId.value = 'batch'
+    submitterError.value = ''
+    submitterMessage.value = `正在批量拒稿 ${formatNumber(ids.length)} 条素材...`
+    try {
+      const result = await submitterApi.rejectVideos(ids)
+      const rejectedIds = new Set(result.rejected_ids)
+      removeSubmitterSelection(rejectedIds)
+      await loadSubmitterVideos(true)
+
+      const parts = [`已拒稿 ${formatNumber(rejectedIds.size)} 条`]
+      if (result.failed.length) {
+        parts.push(`失败 ${formatNumber(result.failed.length)} 条`)
+        const errors = result.failed.slice(0, 3).map(({ id, error }) => `素材 ${id}: ${error}`)
+        submitterError.value = [submitterError.value, ...errors].filter(Boolean).join('；')
+      }
+      submitterMessage.value = `${parts.join('，')}。`
+    } catch (err) {
+      submitterMessage.value = ''
+      submitterError.value = err instanceof Error ? err.message : String(err)
+    } finally {
+      submitterRejectingId.value = ''
       submitterBatchSubmitting.value = false
     }
   }
