@@ -330,6 +330,7 @@ export function useSubmitter(submitterApi, cacheImageUrl) {
     selectAllSubmitterFilteredVideos,
     clearSubmitterSelection,
     removeSubmittedRows,
+    removeSubmitterSelection,
   } = useSubmitterSelection({
     submitterVideos,
     submitterSelectedIds,
@@ -356,6 +357,7 @@ export function useSubmitter(submitterApi, cacheImageUrl) {
   const {
     submitVideoToYoubi,
     submitSelectedVideosToYoubi,
+    rejectSelectedSubmitterVideos,
     rejectSubmitterVideo,
     withdrawSubmitterVideo,
   } = useSubmitterActions({
@@ -372,6 +374,7 @@ export function useSubmitter(submitterApi, cacheImageUrl) {
     submitterFieldValue,
     submitterSubmissionStatus,
     removeSubmittedRows,
+    removeSubmitterSelection,
     loadSubmitterVideos,
   })
 
@@ -526,6 +529,7 @@ export function useSubmitter(submitterApi, cacheImageUrl) {
     clearSubmitterBatchFocus,
     submitVideoToYoubi,
     submitSelectedVideosToYoubi,
+    rejectSelectedSubmitterVideos,
     setSubmitterRowSelected,
     toggleSubmitterPageSelection,
     selectAllSubmitterFilteredVideos,

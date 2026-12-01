@@ -70,6 +70,7 @@ export function useSubmitterSelection({
     try {
       const rows = (await loadSubmitterMatchingVideos())
         .filter(item => submitterSubmissionStatus(item) === 'unuploaded')
+      if (submitterBatchSubmitting.value) return
       const nextRows = {}
       const ids = []
       for (const item of rows) {
@@ -103,9 +104,13 @@ export function useSubmitterSelection({
     })
     const removedFromPage = beforeCount - submitterVideos.value.length
     submitterTotal.value = Math.max(0, submitterTotal.value - Math.max(removedFromPage, submitted.size))
-    submitterSelectedIds.value = submitterSelectedIds.value.filter(id => !submitted.has(String(id)))
+    removeSubmitterSelection(submitted)
+  }
+
+  function removeSubmitterSelection(rowIds) {
+    submitterSelectedIds.value = submitterSelectedIds.value.filter(id => !rowIds.has(id))
     const rows = { ...submitterSelectedRows.value }
-    for (const rowId of submitted) delete rows[rowId]
+    for (const rowId of rowIds) delete rows[rowId]
     submitterSelectedRows.value = rows
   }
 
@@ -118,5 +123,6 @@ export function useSubmitterSelection({
     selectAllSubmitterFilteredVideos,
     clearSubmitterSelection,
     removeSubmittedRows,
+    removeSubmitterSelection,
   }
 }

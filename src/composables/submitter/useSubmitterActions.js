@@ -14,6 +14,7 @@ export function useSubmitterActions({
   submitterFieldValue,
   submitterSubmissionStatus,
   removeSubmittedRows,
+  removeSubmitterSelection,
   loadSubmitterVideos,
 }) {
   async function submitVideoToYoubi(item) {
@@ -41,14 +42,23 @@ export function useSubmitterActions({
   }
 
   async function submitSelectedVideosToYoubi() {
+    await processSelectedVideos(false)
+  }
+
+  async function rejectSelectedSubmitterVideos() {
+    await processSelectedVideos(true)
+  }
+
+  async function processSelectedVideos(reject) {
     if (submitterBatchSubmitting.value || submitterSubmittingId.value || submitterRejectingId.value) return
     const selectedIds = submitterSelectedIds.value.slice()
     if (!selectedIds.length) return
     submitterBatchSubmitting.value = true
-    submitterSubmittingId.value = 'batch'
+    const operationId = reject ? submitterRejectingId : submitterSubmittingId
+    operationId.value = 'batch'
     submitterError.value = ''
-    submitterMessage.value = `正在批量投稿 ${formatNumber(selectedIds.length)} 条素材...`
-    const submittedIds = new Set()
+    submitterMessage.value = `正在批量${reject ? '拒稿' : '投稿'} ${formatNumber(selectedIds.length)} 条素材...`
+    const processedIds = new Set()
     const failedMessages = []
     let skipped = 0
     try {
@@ -59,6 +69,11 @@ export function useSubmitterActions({
           continue
         }
         try {
+          if (reject) {
+            await rejectVideo(rowId, item)
+            processedIds.add(rowId)
+            continue
+          }
           const payload = await submitterApi.submitVideo(rowId)
           Object.assign(item, {
             ydbi_submitted: 1,
@@ -67,24 +82,40 @@ export function useSubmitterActions({
             ydbi_submitted_at: new Date().toISOString(),
             ydbi_rejected_at: null,
           })
-          submittedIds.add(rowId)
+          processedIds.add(rowId)
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err)
           failedMessages.push(`素材 ${rowId}: ${message}`)
         }
       }
-      if (submittedIds.size) {
-        removeSubmittedRows([...submittedIds], submitterTotal)
+      if (reject) {
+        removeSubmitterSelection(processedIds)
+        await loadSubmitterVideos(true)
+      } else if (processedIds.size) {
+        removeSubmittedRows([...processedIds], submitterTotal)
       }
-      const parts = [`已投稿 ${formatNumber(submittedIds.size)} 条到 YouBi 待执行队列`]
+      const parts = [reject
+        ? `已拒稿 ${formatNumber(processedIds.size)} 条`
+        : `已投稿 ${formatNumber(processedIds.size)} 条到 YouBi 待执行队列`]
       if (skipped) parts.push(`跳过 ${formatNumber(skipped)} 条`)
       if (failedMessages.length) parts.push(`失败 ${formatNumber(failedMessages.length)} 条`)
       submitterMessage.value = `${parts.join('，')}。`
-      submitterError.value = failedMessages.slice(0, 3).join('；')
+      if (failedMessages.length) {
+        submitterError.value = [submitterError.value, ...failedMessages.slice(0, 3)].filter(Boolean).join('；')
+      }
     } finally {
-      submitterSubmittingId.value = ''
+      operationId.value = ''
       submitterBatchSubmitting.value = false
     }
+  }
+
+  async function rejectVideo(rowId, item) {
+    await submitterApi.rejectVideo(rowId)
+    Object.assign(item, {
+      ydbi_submitted: 0,
+      ydbi_submission_status: 'rejected',
+      ydbi_rejected_at: new Date().toISOString(),
+    })
   }
 
   async function rejectSubmitterVideo(item) {
@@ -93,12 +124,7 @@ export function useSubmitterActions({
     submitterRejectingId.value = String(rowId)
     submitterError.value = ''
     try {
-      await submitterApi.rejectVideo(rowId)
-      Object.assign(item, {
-        ydbi_submitted: 0,
-        ydbi_submission_status: 'rejected',
-        ydbi_rejected_at: new Date().toISOString(),
-      })
+      await rejectVideo(rowId, item)
       await loadSubmitterVideos(true)
       submitterMessage.value = '已标记为拒稿。'
     } catch (err) {
@@ -136,6 +162,7 @@ export function useSubmitterActions({
   return {
     submitVideoToYoubi,
     submitSelectedVideosToYoubi,
+    rejectSelectedSubmitterVideos,
     rejectSubmitterVideo,
     withdrawSubmitterVideo,
   }

@@ -50,6 +50,7 @@ defineProps({
   submitterVideoTitle: { type: Function, required: true },
   submitterFieldValue: { type: Function, required: true },
   submitVideoToYoubi: { type: Function, required: true },
+  rejectSelectedSubmitterVideos: { type: Function, required: true },
   submitSelectedVideosToYoubi: { type: Function, required: true },
   setSubmitterRowSelected: { type: Function, required: true },
   toggleSubmitterPageSelection: { type: Function, required: true },
@@ -78,9 +79,10 @@ const emit = defineEmits([
 
 <template>
   <section class="submitter-page" aria-label="素材采集">
-    <section v-if="submitterError || (!submitterLoading && submitterFocusedBatch)" class="submitter-status">
+    <section v-if="submitterError || (!submitterLoading && (submitterFocusedBatch || submitterMessage))" class="submitter-status">
       <span v-if="submitterError">Submitter API 异常：{{ submitterError }}</span>
-      <span v-else>当前批次：{{ submitterFocusedBatch.slice(0, 8) }}。{{ submitterMessage }}</span>
+      <span v-if="submitterFocusedBatch">当前批次：{{ submitterFocusedBatch.slice(0, 8) }}。</span>
+      <span v-if="submitterMessage" role="status">{{ submitterMessage }}</span>
       <span v-if="submitterStatusCounts" class="submitter-status-counts">{{ submitterStatusCounts }}</span>
     </section>
 
@@ -205,7 +207,7 @@ const emit = defineEmits([
     <section class="submitter-table-panel">
       <div class="submitter-batch-bar">
         <div>
-          <strong>批量投稿</strong>
+          <strong>批量操作</strong>
           <span>已选择 {{ formatNumber(submitterSelectedCount) }} 条</span>
         </div>
         <div>
@@ -225,10 +227,17 @@ const emit = defineEmits([
           </button>
           <button
             type="button"
-            :disabled="submitterBatchSubmitting || submitterSelectedCount === 0 || Boolean(submitterRejectingId)"
+            :disabled="submitterBatchSubmitting || submitterSelectedCount === 0 || Boolean(submitterSubmittingId) || Boolean(submitterRejectingId)"
             @click="submitSelectedVideosToYoubi"
           >
-            {{ submitterBatchSubmitting ? '批量投稿中' : '投稿已选' }}
+            {{ submitterBatchSubmitting && !submitterRejectingId ? '批量投稿中' : '投稿已选' }}
+          </button>
+          <button
+            type="button"
+            :disabled="submitterBatchSubmitting || submitterSelectedCount === 0 || Boolean(submitterSubmittingId) || Boolean(submitterRejectingId)"
+            @click="rejectSelectedSubmitterVideos"
+          >
+            {{ submitterBatchSubmitting && submitterRejectingId ? '批量拒稿中' : '批量拒稿' }}
           </button>
           <button
             type="button"
