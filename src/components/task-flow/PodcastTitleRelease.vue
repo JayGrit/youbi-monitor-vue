@@ -16,6 +16,11 @@ const error = ref('')
 const saving = ref(false)
 const editing = ref(false)
 const coverFailed = ref(false)
+const argumentDialog = ref(null)
+const argumentSections = computed(() => ['开头', '中段', '结尾'].map(heading => ({
+  heading,
+  text: record.value?.argumentStructure?.[heading],
+})))
 const titleLines = computed(() => lines.value.map(line => line.trim()).filter(Boolean))
 const cover = computed(() => normalizeResourceUrl(record.value?.originalCover || ''))
 const endpoint = `${import.meta.env.BASE_URL}distributor-api/tasks/${encodeURIComponent(props.taskId)}/podcast-title-release`
@@ -77,7 +82,8 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
       <div v-else class="cover-placeholder">原视频封面不可用</div>
       <div>
         <span class="review-label">原标题</span>
-        <p>{{ record?.originalTitle || '—' }}</p>
+        <p class="review-original-title">{{ record?.originalTitle || '—' }}</p>
+        <button type="button" class="review-outline-button" @click="argumentDialog.showModal()">三段论</button>
       </div>
     </div>
     <form class="review-form" @submit.prevent="release">
@@ -102,6 +108,19 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
       </div>
       <p v-if="error" class="review-error" role="alert">{{ error }}</p>
     </form>
+    <dialog ref="argumentDialog" class="review-outline-dialog" aria-label="三段论">
+      <header>
+        <h3>三段论</h3>
+        <button type="button" class="review-outline-button" autofocus @click="argumentDialog.close()">关闭</button>
+      </header>
+      <div v-if="argumentSections.some(section => section.text)" class="review-outline-content">
+        <section v-for="section in argumentSections" :key="section.heading">
+          <h4>{{ section.heading }}</h4>
+          <p>{{ section.text || '暂无内容' }}</p>
+        </section>
+      </div>
+      <p v-else>暂无三段论</p>
+    </dialog>
   </section>
 </template>
 
@@ -120,6 +139,32 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
 .review-source img, .cover-placeholder { width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; object-fit: cover; }
 .cover-placeholder { display: grid; place-items: center; background: #f3f6fa; color: #617189; font-size: 13px; }
 .review-source p, .review-form h3, .review-error { margin: 4px 0 0; }
+.review-original-title { font-size: 19px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.review-outline-button {
+  padding: 6px 12px;
+  border: 1px solid #becddd;
+  border-radius: 7px;
+  background: #fff;
+  color: #245bae;
+  cursor: pointer;
+}
+.review-source .review-outline-button { margin-top: 12px; }
+.review-outline-dialog {
+  box-sizing: border-box;
+  width: min(700px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 22px;
+  border: 1px solid #dbe3ef;
+  border-radius: 12px;
+  background: white;
+  color: #16243b;
+}
+.review-outline-dialog::backdrop { background: #172c4573; }
+.review-outline-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.review-outline-dialog :is(h3, h4) { margin: 0; }
+.review-outline-content { display: grid; gap: 16px; margin-top: 18px; }
+.review-outline-content p { margin: 6px 0 0; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .review-label, label span { color: #52637a; font-size: 13px; }
 .review-form { display: grid; gap: 9px; min-width: 0; }
 .review-form h3 { font-size: 16px; }
