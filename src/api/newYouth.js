@@ -47,3 +47,9 @@ export function saveNewYouthChargingVideo(taskId, amount) {
     body: JSON.stringify({ isChargingVideo: amount > 0, chargingAmountYuan: amount }),
   }, { service: 'distributor', summary: '保存充电视频配置' })
 }
+
+export function loadPendingPodcastTitleReleases() {
+  return requestJson(`${import.meta.env.BASE_URL}distributor-api/podcast-title-releases/pending`, undefined, {
+    service: 'distributor', summary: '查询待放行播客选题',
+  })
+}

@@ -7,6 +7,7 @@ const props = defineProps({
   taskId: { type: String, required: true },
   taskStatus: { type: String, default: '' },
   gateStatus: { type: String, default: '' },
+  review: { type: Object, default: null },
 })
 const emit = defineEmits(['released'])
 const record = ref(null)
@@ -19,16 +20,20 @@ const titleLines = computed(() => lines.value.map(line => line.trim()).filter(Bo
 const cover = computed(() => normalizeResourceUrl(record.value?.originalCover || ''))
 const endpoint = `${import.meta.env.BASE_URL}distributor-api/tasks/${encodeURIComponent(props.taskId)}/podcast-title-release`
 
+function applyRecord(row) {
+  if (record.value?.podcastId && !row.podcastId) return
+  if (record.value?.originalCover !== row.originalCover) coverFailed.value = false
+  record.value = row
+  if (!editing.value || row.podcastId) {
+    const result = (row.approvedTitle || row.generatedTitle || '').split(/\r?\n|\\n/)
+    lines.value = [result[0] || '', result[1] || '', result[2] || '']
+  }
+}
+
 async function load() {
   try {
-    const row = await requestJson(endpoint)
-    if (record.value?.podcastId && !row.podcastId) return
-    record.value = row
+    applyRecord(await requestJson(endpoint))
     error.value = ''
-    if (!editing.value || row.podcastId) {
-      const result = (row.approvedTitle || row.generatedTitle || '').split(/\r?\n|\\n/)
-      lines.value = [result[0] || '', result[1] || '', result[2] || '']
-    }
   } catch (err) {
     error.value = err.message
   }
@@ -48,7 +53,7 @@ async function release() {
     record.value = { ...record.value, approvedTitle, podcastId: result.podcastId }
     lines.value = [...approvedTitle.split('\n'), ''].slice(0, 3)
     editing.value = false
-    emit('released')
+    emit('released', result.podcastId)
   } catch (err) {
     error.value = err.message
   } finally {
@@ -56,7 +61,13 @@ async function release() {
   }
 }
 
-watch([() => props.taskStatus, () => props.gateStatus], load, { immediate: true })
+watch(() => props.review, row => {
+  if (row) applyRecord(row)
+}, { immediate: true })
+
+watch([() => props.taskStatus, () => props.gateStatus], () => {
+  if (!props.review) void load()
+}, { immediate: true })
 </script>
 
 <template>

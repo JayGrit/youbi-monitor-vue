@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { loadPendingNewYouthUploads, loadScheduledNewYouthUploads, releaseNewYouthUpload, scheduleNewYouthUpload, cancelNewYouthUploadSchedule, saveNewYouthChargingVideo } from '../api/newYouth'
+import PodcastTitleRelease from '../components/task-flow/PodcastTitleRelease.vue'
+import { loadPendingPodcastTitleReleases, loadPendingNewYouthUploads, loadScheduledNewYouthUploads, releaseNewYouthUpload, scheduleNewYouthUpload, cancelNewYouthUploadSchedule, saveNewYouthChargingVideo } from '../api/newYouth'
 import { normalizeResourceUrl } from '../utils/media'
 
 const loading = ref(false)
@@ -13,6 +14,10 @@ function draftExpiryLabel(expiresAt) {
   return days ? `还有 ${days} 天过期` : '不到 1 天过期'
 }
 
+const pendingTitleReviews = ref([])
+const titleReviewsError = ref('')
+const titleReleaseStatus = ref('')
+let releasedDuringTitleRefresh = null
 const pendingUploads = ref([])
 const scheduledUploads = ref([])
 const reviews = ref([])
@@ -83,6 +88,25 @@ const formatScheduled = value => value ? new Intl.DateTimeFormat('zh-CN', {
   hour: '2-digit', minute: '2-digit', hour12: false,
 }).format(new Date(value)) : '—'
 
+async function refreshTitleReviews() {
+  releasedDuringTitleRefresh = new Set()
+  try {
+    const payload = await loadPendingPodcastTitleReleases()
+    pendingTitleReviews.value = (payload.items || []).filter(item => !releasedDuringTitleRefresh.has(item.taskId))
+    titleReviewsError.value = ''
+  } catch (err) {
+    titleReviewsError.value = err?.message || String(err)
+  } finally {
+    releasedDuringTitleRefresh = null
+  }
+}
+
+function removeReleasedTitleReview(taskId, podcastId) {
+  releasedDuringTitleRefresh?.add(taskId)
+  pendingTitleReviews.value = pendingTitleReviews.value.filter(item => item.taskId !== taskId)
+  titleReleaseStatus.value = `已提交准入 · podcast-${podcastId}`
+}
+
 async function refresh() {
   if (loading.value) return
   loading.value = true
@@ -90,6 +114,7 @@ async function refresh() {
     const [uploads, scheduled] = await Promise.allSettled([
       loadPendingNewYouthUploads(),
       loadScheduledNewYouthUploads(),
+      refreshTitleReviews(),
     ])
     if (uploads.status === 'fulfilled') {
       clockNow.value = Date.now()
@@ -243,6 +268,25 @@ onUnmounted(() => {
             <button type="button" :disabled="!selectedSlot || Boolean(publishingTaskId)" @click="saveSchedule(item.taskId)">确认</button>
             <button type="button" @click="editingTaskId = ''">返回</button>
           </div>
+        </li>
+      </ul>
+    </section>
+    <section class="ny-card ny-pending-uploads">
+      <div class="ny-card-heading">
+        <h2>话题准入</h2>
+        <span class="ny-card-count">{{ pendingTitleReviews.length }} 条</span>
+      </div>
+      <p v-if="titleReleaseStatus" role="status">{{ titleReleaseStatus }}</p>
+      <p v-if="titleReviewsError" class="ny-error" role="alert">{{ titleReviewsError }}</p>
+      <p v-else-if="loading && !pendingTitleReviews.length" class="ny-loading">正在读取待准入话题…</p>
+      <p v-else-if="!pendingTitleReviews.length" class="ny-pending-empty">暂无待准入话题</p>
+      <ul v-if="pendingTitleReviews.length" class="ny-pending-list">
+        <li v-for="item in pendingTitleReviews" :key="item.taskId">
+          <PodcastTitleRelease
+            :task-id="item.taskId"
+            :review="item"
+            @released="removeReleasedTitleReview(item.taskId, $event)"
+          />
         </li>
       </ul>
     </section>
