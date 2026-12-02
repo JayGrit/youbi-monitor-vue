@@ -25,6 +25,19 @@ const followerGoal = computed(() => {
   const percent = growth == null ? null : Math.floor(Math.max(0, growth) * 100 / target)
   return { target, growth, percent }
 })
+const formatRevenue = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
+const displayRevenue = value => value == null ? '—' : formatRevenue.format(value)
+const revenueGoal = computed(() => {
+  const date = data.value?.generatedAt?.slice(0, 10)
+  if (!date?.startsWith('2026-12-')) return null
+  const day = Number(date.slice(-2))
+  if (day > 30) return null
+
+  const target = day <= 10 ? 80 : day <= 20 ? 100 : 120
+  const revenue = data.value.todayRevenue ?? null
+  const percent = revenue == null ? null : Math.floor(Math.max(0, revenue) * 100 / target)
+  return { target, revenue, percent }
+})
 const formatSlot = value => value ? String(value).replace('T', ' ').slice(5, 16) : '—'
 const previousPeriod = computed(() => data.value?.previousHour
   ? `${formatSlot(data.value.previousHour.startSlot)} → ${formatSlot(data.value.previousHour.endSlot)}` : '')
@@ -68,9 +81,26 @@ onUnmounted(() => {
         <dl v-if="data" class="ny-account-counts">
           <div><dt>当前粉丝量</dt><dd>{{ displayCount(data.followerCount) }}</dd></div>
           <div><dt>充电人数</dt><dd>{{ displayCount(data.chargeCount) }}</dd></div>
+          <div><dt>今日收益</dt><dd>{{ displayRevenue(data.todayRevenue) }}</dd></div>
         </dl>
       </div>
       <div class="ny-hero-actions">
+        <div v-if="revenueGoal" class="ny-follower-goal">
+          <div class="ny-follower-goal-heading">
+            <span id="ny-revenue-goal-label">今日收益目标</span>
+            <span><strong v-if="revenueGoal.revenue !== null">{{ displayRevenue(revenueGoal.revenue) }}</strong><span v-else>—</span> / {{ displayRevenue(revenueGoal.target) }}</span>
+          </div>
+          <progress
+            v-if="revenueGoal.revenue !== null"
+            :value="Math.min(revenueGoal.target, Math.max(0, revenueGoal.revenue))"
+            :max="revenueGoal.target"
+            aria-labelledby="ny-revenue-goal-label"
+            :aria-valuetext="`收益 ${displayRevenue(revenueGoal.revenue)}，完成 ${revenueGoal.percent}%`"
+          />
+          <div v-if="revenueGoal.percent !== null" class="ny-follower-goal-caption">
+            {{ revenueGoal.percent }}%
+          </div>
+        </div>
         <div v-if="followerGoal" class="ny-follower-goal">
           <div class="ny-follower-goal-heading">
             <span id="ny-follower-goal-label">今日涨粉目标</span>
