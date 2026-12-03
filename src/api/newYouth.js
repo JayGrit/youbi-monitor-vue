@@ -7,11 +7,22 @@ export function loadNewYouthOverview() {
   })
 }
 
+async function loadNewYouthUploadLists(list, summary) {
+  const results = await Promise.all(['podcast_new', 'podcast'].map(taskType =>
+    requestJson(`${import.meta.env.BASE_URL}distributor-api/uploads/${list}?taskType=${taskType}`, undefined, {
+      service: 'distributor',
+      summary,
+    })
+  ))
+  return {
+    items: results.flatMap(result => result.items || []),
+    reviews: results.flatMap(result => result.reviews || []),
+    chargingVideoEnabled: results.some(result => result.chargingVideoEnabled),
+  }
+}
+
 export function loadPendingNewYouthUploads() {
-  return requestJson(`${import.meta.env.BASE_URL}distributor-api/uploads/pending?taskType=podcast_new`, undefined, {
-    service: 'distributor',
-    summary: '查询待发表新青年视频',
-  })
+  return loadNewYouthUploadLists('pending', '查询待发表新青年视频')
 }
 
 export function releaseNewYouthUpload(taskId) {
@@ -23,9 +34,7 @@ export function releaseNewYouthUpload(taskId) {
 }
 
 export function loadScheduledNewYouthUploads() {
-  return requestJson(`${import.meta.env.BASE_URL}distributor-api/uploads/scheduled?taskType=podcast_new`, undefined, {
-    service: 'distributor', summary: '查询定时发表视频',
-  })
+  return loadNewYouthUploadLists('scheduled', '查询定时发表视频')
 }
 
 export function scheduleNewYouthUpload(taskId, startAt) {

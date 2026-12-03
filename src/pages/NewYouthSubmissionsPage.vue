@@ -101,10 +101,10 @@ async function refreshTitleReviews() {
   }
 }
 
-function removeReleasedTitleReview(taskId, podcastId) {
-  releasedDuringTitleRefresh?.add(taskId)
-  pendingTitleReviews.value = pendingTitleReviews.value.filter(item => item.taskId !== taskId)
-  titleReleaseStatus.value = `已提交准入 · podcast-${podcastId}`
+function removeReleasedTitleReview(item, podcastId) {
+  releasedDuringTitleRefresh?.add(item.taskId)
+  pendingTitleReviews.value = pendingTitleReviews.value.filter(review => review.taskId !== item.taskId)
+  titleReleaseStatus.value = item.inPlace ? `已确认，开始制作 · ${item.taskId}` : `已提交准入 · podcast-${podcastId}`
 }
 
 async function refresh() {
@@ -285,7 +285,7 @@ onUnmounted(() => {
           <PodcastTitleRelease
             :task-id="item.taskId"
             :review="item"
-            @released="removeReleasedTitleReview(item.taskId, $event)"
+            @released="removeReleasedTitleReview(item, $event)"
           />
         </li>
       </ul>
