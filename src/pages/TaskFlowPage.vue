@@ -72,7 +72,7 @@ const emit = defineEmits(['update:speechEditDraft'])
     <div v-else-if="flowLoading && !selectedTaskFlow" class="flow-loading">Loading task flow</div>
     <template v-else-if="selectedTaskFlow">
       <PodcastTitleRelease
-        v-if="(selectedTaskFlow.task?.task_type || selectedTaskFlow.task?.taskType) === 'podcast_test'"
+        v-if="['podcast_test', 'podcast'].includes(selectedTaskFlow.task?.task_type || selectedTaskFlow.task?.taskType)"
         :key="selectedTaskFlow.task.id"
         :task-id="selectedTaskFlow.task.id"
         :task-status="selectedTaskFlow.task.status"

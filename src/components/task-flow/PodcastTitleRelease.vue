@@ -16,12 +16,16 @@ const error = ref('')
 const saving = ref(false)
 const editing = ref(false)
 const coverFailed = ref(false)
-const argumentSections = computed(() => ['开头', '中段', '结尾'].map(heading => ({
+const headings = ['开头', '中段', '结尾']
+const outline = ref({})
+const argumentSections = computed(() => headings.map(heading => ({
   heading,
   text: record.value?.argumentStructure?.[heading],
 })))
 const titleLines = computed(() => lines.value.map(line => line.trim()).filter(Boolean))
 const canEdit = computed(() => !saving.value && record.value?.status === 'pending' && !record.value.podcastId)
+const canSubmit = computed(() => canEdit.value && titleLines.value.length >= 2
+  && (!record.value?.inPlace || headings.every(heading => outline.value[heading]?.trim())))
 const cover = computed(() => normalizeResourceUrl(record.value?.originalCover || ''))
 const endpoint = `${import.meta.env.BASE_URL}distributor-api/tasks/${encodeURIComponent(props.taskId)}/podcast-title-release`
 
@@ -30,6 +34,7 @@ function applyRecord(row) {
   if (record.value?.originalCover !== row.originalCover) coverFailed.value = false
   record.value = row
   if (!editing.value || row.podcastId) {
+    outline.value = { ...row.argumentStructure }
     const result = (row.approvedTitle || row.generatedTitle || '').split(/\r?\n|\\n/)
     lines.value = [result[0] || '', result[1] || '', result[2] || '']
   }
@@ -45,17 +50,24 @@ async function load() {
 }
 
 async function release() {
-  if (!canEdit.value || titleLines.value.length < 2) return
+  if (!canSubmit.value) return
   saving.value = true
   error.value = ''
   try {
     const approvedTitle = titleLines.value.join('\n')
+    const payload = { titleLines: titleLines.value }
+    if (record.value.inPlace) payload.argumentStructure = outline.value
     const result = await requestJson(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ titleLines: titleLines.value }),
+      body: JSON.stringify(payload),
     })
-    record.value = { ...record.value, approvedTitle, podcastId: result.podcastId }
+    record.value = {
+      ...record.value,
+      approvedTitle,
+      podcastId: result.podcastId,
+      argumentStructure: payload.argumentStructure || record.value.argumentStructure,
+    }
     lines.value = [...approvedTitle.split('\n'), ''].slice(0, 3)
     editing.value = false
     emit('released', result.podcastId)
@@ -83,9 +95,9 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
   >
     <header class="review-header">
       <h3>{{ record?.originalTitle || '—' }}</h3>
-      <span v-if="record?.podcastId" class="review-status" role="status">已提交准入 · podcast-{{ record.podcastId }}</span>
-      <button v-else type="submit" class="review-button" :disabled="!canEdit || titleLines.length < 2">
-        {{ saving ? '提交中…' : '准入' }}
+      <span v-if="record?.podcastId" class="review-status" role="status">{{ record.inPlace ? '已确认，开始制作' : `已提交准入 · podcast-${record.podcastId}` }}</span>
+      <button v-else type="submit" class="review-button" :disabled="!canSubmit">
+        {{ saving ? '提交中…' : record?.inPlace ? '确认并开始制作' : '准入' }}
       </button>
     </header>
 
@@ -94,7 +106,13 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
       <div v-else class="review-cover cover-placeholder">原视频封面不可用</div>
 
       <div class="review-outline" role="group" aria-label="三段论">
-        <pre v-for="section in argumentSections" :key="section.heading" :aria-label="section.heading"><code>{{ section.text || '—' }}</code></pre>
+        <template v-if="record?.inPlace && !record?.podcastId">
+          <label v-for="heading in headings" :key="heading">
+            {{ heading }}
+            <textarea v-model="outline[heading]" rows="4" :disabled="!canEdit" @input="editing = true" />
+          </label>
+        </template>
+        <pre v-for="section in (record?.inPlace && !record?.podcastId ? [] : argumentSections)" :key="section.heading" :aria-label="section.heading"><code>{{ section.text || '—' }}</code></pre>
       </div>
 
       <div class="review-inputs" role="group" aria-label="输出标题">
@@ -184,6 +202,7 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
   overflow-wrap: anywhere;
 }
 .review-outline code { font-family: ui-monospace, monospace; }
+.review-outline textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; }
 .review-inputs input {
   box-sizing: border-box;
   width: 100%;
