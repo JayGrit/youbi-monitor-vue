@@ -84,7 +84,7 @@ export function useUploaderPhones(accountsApi, agentApi) {
     try {
       const payload = await agentApi.runAccountScript(platform, action, topic, profileKey, phoneId, sourceTopic)
       if (platform === 'bilibili' && action === 'new') {
-        await waitAccountScript(platform, action, topic)
+        await waitAccountScript(platform, action, topic, 900)
         await loadUploaderPhones()
       }
       uploaderPhoneError.value = ''
