@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { requestJson } from '../../api/http'
 import { normalizeResourceUrl } from '../../utils/media'
 
@@ -18,9 +18,17 @@ const editing = ref(false)
 const coverFailed = ref(false)
 const headings = ['开头', '中段', '结尾']
 const outline = ref({})
+const activeSection = ref(null)
+const outlineEditor = ref(null)
+
+async function editSection(heading) {
+  activeSection.value = heading
+  await nextTick()
+  outlineEditor.value?.[0]?.focus()
+}
 const argumentSections = computed(() => headings.map(heading => ({
   heading,
-  text: record.value?.argumentStructure?.[heading],
+  text: outline.value[heading],
 })))
 const titleLines = computed(() => lines.value.map(line => line.trim()).filter(Boolean))
 const canEdit = computed(() => !saving.value && record.value?.status === 'pending' && !record.value.podcastId)
@@ -106,13 +114,25 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
       <div v-else class="review-cover cover-placeholder">原视频封面不可用</div>
 
       <div class="review-outline" role="group" aria-label="三段论">
-        <template v-if="record?.inPlace && !record?.podcastId">
-          <label v-for="heading in headings" :key="heading">
-            {{ heading }}
-            <textarea v-model="outline[heading]" rows="4" :disabled="!canEdit" @input="editing = true" />
-          </label>
+        <template v-for="section in argumentSections" :key="section.heading">
+          <textarea
+            v-if="activeSection === section.heading && canEdit"
+            v-model="outline[section.heading]"
+            rows="4"
+            :aria-label="section.heading"
+            ref="outlineEditor"
+            @input="editing = true"
+            @blur="activeSection = null"
+          />
+          <button
+            v-else-if="record?.inPlace && canEdit"
+            type="button"
+            class="review-outline-edit"
+            :aria-label="`编辑${section.heading}`"
+            @click="editSection(section.heading)"
+          ><code>{{ section.text || '—' }}</code></button>
+          <pre v-else :aria-label="section.heading"><code>{{ section.text || '—' }}</code></pre>
         </template>
-        <pre v-for="section in (record?.inPlace && !record?.podcastId ? [] : argumentSections)" :key="section.heading" :aria-label="section.heading"><code>{{ section.text || '—' }}</code></pre>
       </div>
 
       <div class="review-inputs" role="group" aria-label="输出标题">
@@ -189,7 +209,7 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
   text-align: center;
 }
 .review-outline, .review-inputs { display: grid; gap: 8px; min-width: 0; }
-.review-outline pre {
+.review-outline pre, .review-outline-edit, .review-outline textarea {
   margin: 0;
   padding: 9px 12px;
   border: 1px solid #e1e7f0;
@@ -202,7 +222,8 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
   overflow-wrap: anywhere;
 }
 .review-outline code { font-family: ui-monospace, monospace; }
-.review-outline textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; }
+.review-outline-edit, .review-outline textarea { text-align: left; width: 100%; box-sizing: border-box; }
+.review-outline-edit { cursor: text; }
 .review-inputs input {
   box-sizing: border-box;
   width: 100%;
