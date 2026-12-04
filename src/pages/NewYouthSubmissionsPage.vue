@@ -17,6 +17,7 @@ function draftExpiryLabel(expiresAt) {
 const pendingTitleReviews = ref([])
 const titleReviewsError = ref('')
 const titleReleaseStatus = ref('')
+const manualSubmissionStatus = ref('')
 let releasedDuringTitleRefresh = null
 const pendingUploads = ref([])
 const scheduledUploads = ref([])
@@ -277,7 +278,6 @@ onUnmounted(() => {
         <span class="ny-card-count">{{ pendingTitleReviews.length }} 条</span>
       </div>
       <p v-if="titleReleaseStatus" role="status">{{ titleReleaseStatus }}</p>
-      <PodcastTitleRelease manual @released="titleReleaseStatus = `已提交准入 · 投稿 #${$event}`" />
       <p v-if="titleReviewsError" class="ny-error" role="alert">{{ titleReviewsError }}</p>
       <p v-else-if="loading && !pendingTitleReviews.length" class="ny-loading">正在读取待准入话题…</p>
       <p v-else-if="!pendingTitleReviews.length" class="ny-pending-empty">暂无待准入话题</p>
@@ -290,6 +290,10 @@ onUnmounted(() => {
           />
         </li>
       </ul>
+    </section>
+    <section class="ny-card ny-pending-uploads" aria-label="新建播客投稿">
+      <PodcastTitleRelease manual @released="manualSubmissionStatus = `已提交准入 · podcast-${$event}`" />
+      <p v-if="manualSubmissionStatus" role="status">{{ manualSubmissionStatus }}</p>
     </section>
     <dialog ref="chargingDialog" class="ny-card ny-charging-dialog" aria-labelledby="ny-charging-heading"
       @cancel="publishingTaskId && $event.preventDefault()" @close="chargingTaskId = ''">

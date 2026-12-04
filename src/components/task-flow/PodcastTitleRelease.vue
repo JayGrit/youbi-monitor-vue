@@ -16,7 +16,6 @@ const record = ref(null)
 const lines = ref(['', '', ''])
 const error = ref('')
 const saving = ref(false)
-const sourceUrl = ref('')
 const editing = ref(false)
 const coverFailed = ref(false)
 const headings = ['开头', '中段', '结尾']
@@ -40,7 +39,7 @@ const canEdit = computed(() => !saving.value
 const canSubmit = computed(() => {
   if (!canEdit.value) return false
   if (props.manual) {
-    return Boolean(sourceUrl.value) && titleLines.value.length !== 1
+    return titleLines.value.length >= 2
       && (filledSections.value === 0 || filledSections.value === headings.length)
   }
   return titleLines.value.length >= 2 && (!record.value?.inPlace || filledSections.value === headings.length)
@@ -75,15 +74,13 @@ async function release() {
   try {
     if (props.manual) {
       const result = await submitNewYouthPodcast({
-        url: sourceUrl.value,
         titleLines: titleLines.value,
         argumentStructure: outline.value,
       })
-      sourceUrl.value = ''
       lines.value = ['', '', '']
       outline.value = {}
       activeSection.value = null
-      emit('released', result.submission_id)
+      emit('released', result.podcast_id)
       return
     }
     const approvedTitle = titleLines.value.join('\n')
@@ -133,13 +130,9 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
       </button>
     </header>
 
-    <div class="review-body">
-      <label v-if="manual" class="review-inputs">
-        原视频链接
-        <input v-model.trim="sourceUrl" type="text" inputmode="url" placeholder="粘贴原视频链接" :disabled="!canEdit" />
-      </label>
-      <img v-else-if="cover && !coverFailed" class="review-cover" :src="cover" alt="原视频封面" @error="coverFailed = true" />
-      <div v-else class="review-cover cover-placeholder">原视频封面不可用</div>
+    <div class="review-body" :class="{ 'manual-review-body': manual }">
+      <img v-if="!manual && cover && !coverFailed" class="review-cover" :src="cover" alt="原视频封面" @error="coverFailed = true" />
+      <div v-else-if="!manual" class="review-cover cover-placeholder">原视频封面不可用</div>
 
       <div class="review-outline" role="group" aria-label="三段论">
         <template v-for="section in argumentSections" :key="section.heading">
@@ -178,7 +171,7 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
         />
       </div>
     </div>
-    <small v-if="manual">标题可填两到三行，三段论可填开头、中段和结尾。整组留空时，准入后自动生成。</small>
+    <small v-if="manual">标题填写两到三行。三段论留空时，准入后根据标题自动生成。</small>
     <p v-if="error" class="review-error" role="alert">{{ error }}</p>
   </form>
 </template>
@@ -224,6 +217,7 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
   align-items: start;
   gap: 16px;
 }
+.manual-review-body { grid-template-columns: minmax(0, 60fr) minmax(0, 19fr); }
 .review-cover {
   display: block;
   width: 100%;
