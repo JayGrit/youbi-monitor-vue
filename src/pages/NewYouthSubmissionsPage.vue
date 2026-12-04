@@ -292,7 +292,7 @@ onUnmounted(() => {
       </ul>
     </section>
     <section class="ny-card ny-pending-uploads" aria-label="新建播客投稿">
-      <PodcastTitleRelease manual @released="manualSubmissionStatus = `已提交准入 · podcast-${$event}`" />
+      <PodcastTitleRelease manual @released="manualSubmissionStatus = $event" />
       <p v-if="manualSubmissionStatus" role="status">{{ manualSubmissionStatus }}</p>
     </section>
     <dialog ref="chargingDialog" class="ny-card ny-charging-dialog" aria-labelledby="ny-charging-heading"
