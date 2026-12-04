@@ -60,7 +60,7 @@ export function useUploaderPhones(accountsApi, agentApi) {
       : 'new'
     const topic = row.exists
       ? row.topic
-      : window.prompt('请输入新账号 topic', row.platform === 'notebooklm' ? `profile-${row.profileKey}` : row.platform === 'x' ? 'x-new' : 'default')?.trim()
+      : window.prompt('请输入新账号 topic', row.profileKey ? `profile-${row.profileKey}` : row.platform === 'x' ? 'x-new' : 'default')?.trim()
     if (!topic) return
     standaloneAccountBusyKey.value = row.platform
     try {
