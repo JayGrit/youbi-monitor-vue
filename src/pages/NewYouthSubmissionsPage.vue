@@ -277,6 +277,7 @@ onUnmounted(() => {
         <span class="ny-card-count">{{ pendingTitleReviews.length }} 条</span>
       </div>
       <p v-if="titleReleaseStatus" role="status">{{ titleReleaseStatus }}</p>
+      <PodcastTitleRelease manual @released="titleReleaseStatus = `已提交准入 · 投稿 #${$event}`" />
       <p v-if="titleReviewsError" class="ny-error" role="alert">{{ titleReviewsError }}</p>
       <p v-else-if="loading && !pendingTitleReviews.length" class="ny-loading">正在读取待准入话题…</p>
       <p v-else-if="!pendingTitleReviews.length" class="ny-pending-empty">暂无待准入话题</p>

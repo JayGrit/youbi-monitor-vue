@@ -1,10 +1,12 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { requestJson } from '../../api/http'
+import { submitNewYouthPodcast } from '../../api/newYouth'
 import { normalizeResourceUrl } from '../../utils/media'
 
 const props = defineProps({
-  taskId: { type: String, required: true },
+  taskId: { type: String, default: '' },
+  manual: { type: Boolean, default: false },
   taskStatus: { type: String, default: '' },
   gateStatus: { type: String, default: '' },
   review: { type: Object, default: null },
@@ -14,6 +16,7 @@ const record = ref(null)
 const lines = ref(['', '', ''])
 const error = ref('')
 const saving = ref(false)
+const sourceUrl = ref('')
 const editing = ref(false)
 const coverFailed = ref(false)
 const headings = ['开头', '中段', '结尾']
@@ -31,9 +34,17 @@ const argumentSections = computed(() => headings.map(heading => ({
   text: outline.value[heading],
 })))
 const titleLines = computed(() => lines.value.map(line => line.trim()).filter(Boolean))
-const canEdit = computed(() => !saving.value && record.value?.status === 'pending' && !record.value.podcastId)
-const canSubmit = computed(() => canEdit.value && titleLines.value.length >= 2
-  && (!record.value?.inPlace || headings.every(heading => outline.value[heading]?.trim())))
+const filledSections = computed(() => headings.filter(heading => outline.value[heading]?.trim()).length)
+const canEdit = computed(() => !saving.value
+  && (props.manual || (record.value?.status === 'pending' && !record.value.podcastId)))
+const canSubmit = computed(() => {
+  if (!canEdit.value) return false
+  if (props.manual) {
+    return Boolean(sourceUrl.value) && titleLines.value.length !== 1
+      && (filledSections.value === 0 || filledSections.value === headings.length)
+  }
+  return titleLines.value.length >= 2 && (!record.value?.inPlace || filledSections.value === headings.length)
+})
 const cover = computed(() => normalizeResourceUrl(record.value?.originalCover || ''))
 const endpoint = `${import.meta.env.BASE_URL}distributor-api/tasks/${encodeURIComponent(props.taskId)}/podcast-title-release`
 
@@ -62,6 +73,19 @@ async function release() {
   saving.value = true
   error.value = ''
   try {
+    if (props.manual) {
+      const result = await submitNewYouthPodcast({
+        url: sourceUrl.value,
+        titleLines: titleLines.value,
+        argumentStructure: outline.value,
+      })
+      sourceUrl.value = ''
+      lines.value = ['', '', '']
+      outline.value = {}
+      activeSection.value = null
+      emit('released', result.submission_id)
+      return
+    }
     const approvedTitle = titleLines.value.join('\n')
     const payload = { titleLines: titleLines.value }
     if (record.value.inPlace) payload.argumentStructure = outline.value
@@ -91,18 +115,18 @@ watch(() => props.review, row => {
 }, { immediate: true })
 
 watch([() => props.taskStatus, () => props.gateStatus], () => {
-  if (!props.review) void load()
+  if (!props.manual && !props.review) void load()
 }, { immediate: true })
 </script>
 
 <template>
   <form
-    v-if="record?.status === 'pending' || record?.generatedTitle || record?.podcastId || error"
+    v-if="manual || record?.status === 'pending' || record?.generatedTitle || record?.podcastId || error"
     class="title-review"
     @submit.prevent="release"
   >
     <header class="review-header">
-      <h3>{{ record?.originalTitle || '—' }}</h3>
+      <h3>{{ manual ? '新建播客投稿' : record?.originalTitle || '—' }}</h3>
       <span v-if="record?.podcastId" class="review-status" role="status">{{ record.inPlace ? '已确认，开始制作' : `已提交准入 · podcast-${record.podcastId}` }}</span>
       <button v-else type="submit" class="review-button" :disabled="!canSubmit">
         {{ saving ? '提交中…' : record?.inPlace ? '确认并开始制作' : '准入' }}
@@ -110,7 +134,11 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
     </header>
 
     <div class="review-body">
-      <img v-if="cover && !coverFailed" class="review-cover" :src="cover" alt="原视频封面" @error="coverFailed = true" />
+      <label v-if="manual" class="review-inputs">
+        原视频链接
+        <input v-model.trim="sourceUrl" type="text" inputmode="url" placeholder="粘贴原视频链接" :disabled="!canEdit" />
+      </label>
+      <img v-else-if="cover && !coverFailed" class="review-cover" :src="cover" alt="原视频封面" @error="coverFailed = true" />
       <div v-else class="review-cover cover-placeholder">原视频封面不可用</div>
 
       <div class="review-outline" role="group" aria-label="三段论">
@@ -120,17 +148,19 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
             v-model="outline[section.heading]"
             rows="4"
             :aria-label="section.heading"
+            :placeholder="manual ? section.heading : ''"
             ref="outlineEditor"
             @input="editing = true"
             @blur="activeSection = null"
           />
           <button
-            v-else-if="record?.inPlace && canEdit"
+            v-else-if="manual || (record?.inPlace && canEdit)"
             type="button"
             class="review-outline-edit"
             :aria-label="`编辑${section.heading}`"
+            :disabled="!canEdit"
             @click="editSection(section.heading)"
-          ><code>{{ section.text || '—' }}</code></button>
+          ><code>{{ section.text || (manual ? section.heading : '—') }}</code></button>
           <pre v-else :aria-label="section.heading"><code>{{ section.text || '—' }}</code></pre>
         </template>
       </div>
@@ -142,12 +172,13 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
           v-model="lines[index]"
           type="text"
           :aria-label="`输出标题第 ${index + 1} 行`"
-          :placeholder="index === 2 ? '可选' : ''"
+          :placeholder="manual ? `标题第 ${index + 1} 行` : index === 2 ? '可选' : ''"
           :disabled="!canEdit"
           @input="editing = true"
         />
       </div>
     </div>
+    <small v-if="manual">标题可填两到三行，三段论可填开头、中段和结尾。整组留空时，准入后自动生成。</small>
     <p v-if="error" class="review-error" role="alert">{{ error }}</p>
   </form>
 </template>

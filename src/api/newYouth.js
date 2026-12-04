@@ -57,6 +57,14 @@ export function saveNewYouthChargingVideo(taskId, amount) {
   }, { service: 'distributor', summary: '保存充电视频配置' })
 }
 
+export function submitNewYouthPodcast(payload) {
+  return requestJson(`${import.meta.env.BASE_URL}submitter-api/podcast/submissions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  }, { service: 'submitter', summary: '提交新青年播客准入' })
+}
+
 export function loadPendingPodcastTitleReleases() {
   return requestJson(`${import.meta.env.BASE_URL}distributor-api/podcast-title-releases/pending`, undefined, {
     service: 'distributor', summary: '查询待放行播客选题',
