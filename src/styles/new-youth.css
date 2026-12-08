@@ -1,5 +1,5 @@
 .ny-page { display: grid; gap: 22px; padding: 4px 0 36px; }
-.ny-hero { position: relative; display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: 30px 34px; border-radius: 22px; color: #fff; background: linear-gradient(120deg, #1a293d 0%, #28425b 52%, #285d6c 100%); box-shadow: 0 12px 32px #172c4530; }
+.ny-hero { position: relative; display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: 64px 34px 30px; border-radius: 22px; color: #fff; background: linear-gradient(120deg, #1a293d 0%, #28425b 52%, #285d6c 100%); box-shadow: 0 12px 32px #172c4530; }
 .ny-hero-kicker { display: block; margin-bottom: 10px; color: #a6e4d8; font-size: 12px; font-weight: 800; letter-spacing: .2em; }
 .ny-hero h1 { font-size: clamp(30px, 4vw, 44px); letter-spacing: .02em; }
 .ny-hero p { margin-top: 8px; color: #cbdce5; font-size: 15px; }
