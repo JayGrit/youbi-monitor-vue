@@ -78,6 +78,7 @@ onUnmounted(() => {
 <template>
   <div class="ny-page">
     <section class="ny-hero">
+      <slot name="topic-switch" />
       <div>
         <span class="ny-hero-kicker">BILIBILI · {{ topic === 'newyouthpod' ? '播客' : '电台' }}</span>
         <h1>新青年</h1>

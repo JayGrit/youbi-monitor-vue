@@ -203,6 +203,7 @@ onUnmounted(() => {
 <template>
   <div class="ny-page">
     <section class="ny-hero">
+      <slot name="topic-switch" />
       <h1>新青年投稿</h1>
       <button type="button" class="ny-refresh" :disabled="loading" @click="refresh">{{ loading ? '更新中…' : '刷新数据' }}</button>
     </section>
