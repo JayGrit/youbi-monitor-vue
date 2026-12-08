@@ -140,19 +140,17 @@ function toggleLineMode() {
 function automaticLayout() {
   const { routeNodes, routeEdges } = graph.value
   const positions = autoPositions(routeNodes, routeEdges)
-  const used = Math.max(1, ...Object.values(positions).flatMap(cell => [cell.row, cell.column]))
-  const size = Math.min(gridLimit, used + 2)
-  return { positions, rows: size, columns: size }
+  const cells = Object.values(positions)
+  return {
+    positions,
+    rows: Math.min(gridLimit, Math.max(1, ...cells.map(cell => cell.row)) + 2),
+    columns: Math.min(gridLimit, Math.max(1, ...cells.map(cell => cell.column)) + 2),
+    routing: {},
+  }
 }
 
 function restore() {
-  const current = draft.value
-  const automatic = automaticLayout()
-  draft.value = { ...automatic, routing: current.routing }
-  if (Object.keys(current.routing).length) {
-    draft.value.rows = Math.max(current.rows, automatic.rows)
-    draft.value.columns = Math.max(current.columns, automatic.columns)
-  }
+  draft.value = automaticLayout()
   gridMessage.value = ''
   status.value = ''
 }
@@ -186,19 +184,19 @@ watch(taskType, async (type, _, onCleanup) => {
     if (!active) return
     graph.value = result
     const saved = result.layout
-    const complete = result.routeNodes.every(node => Object.hasOwn(saved?.positions || {}, node.id))
-    draft.value = complete ? {
-      rows: saved.rows ?? saved.gridSize,
-      columns: saved.columns ?? saved.gridSize,
-      positions: Object.fromEntries(result.routeNodes.map(node => [node.id, saved.positions[node.id]])),
-    } : automaticLayout()
+    const complete = saved && result.routeNodes.every(node => Object.hasOwn(saved.positions || {}, node.id))
+    if (!complete) {
+      draft.value = automaticLayout()
+      if (saved) status.value = '阶段配置已变化，当前显示自动布局。'
+      return
+    }
     const routing = {}
     const incoming = new Map()
     for (const { from, to } of result.routeEdges) {
       if (!incoming.has(to)) incoming.set(to, new Set())
       incoming.get(to).add(from)
     }
-    for (const [id, route] of Object.entries(saved?.routing || {})) {
+    for (const [id, route] of Object.entries(saved.routing || {})) {
       if (!incoming.has(id)) continue
       const liveBranches = values => Object.fromEntries(
         Object.entries(values || {}).filter(([from]) => incoming.get(id).has(from)),
@@ -206,12 +204,12 @@ watch(taskType, async (type, _, onCleanup) => {
       routing[id] = { ...route, branches: liveBranches(route.branches),
         branchEntries: liveBranches(route.branchEntries) }
     }
-    draft.value.routing = routing
-    if (saved && Object.keys(routing).length) {
-      draft.value.rows = Math.max(draft.value.rows, saved.rows ?? saved.gridSize)
-      draft.value.columns = Math.max(draft.value.columns, saved.columns ?? saved.gridSize)
+    draft.value = {
+      rows: saved.rows ?? saved.gridSize,
+      columns: saved.columns ?? saved.gridSize,
+      positions: Object.fromEntries(result.routeNodes.map(node => [node.id, saved.positions[node.id]])),
+      routing,
     }
-    if (saved && !complete) status.value = '阶段配置已变化，当前显示自动布局。'
   } catch (failure) {
     if (active) error.value = failure.message
   } finally {
