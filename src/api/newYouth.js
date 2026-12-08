@@ -8,16 +8,14 @@ export function loadNewYouthOverview() {
 }
 
 async function loadNewYouthUploadLists(list, summary) {
-  const results = await Promise.all(['podcast_new', 'podcast'].map(taskType =>
-    requestJson(`${import.meta.env.BASE_URL}distributor-api/uploads/${list}?taskType=${taskType}`, undefined, {
-      service: 'distributor',
-      summary,
-    })
-  ))
+  const result = await requestJson(`${import.meta.env.BASE_URL}distributor-api/uploads/${list}?taskType=podcast`, undefined, {
+    service: 'distributor',
+    summary,
+  })
   return {
-    items: results.flatMap(result => result.items || []),
-    reviews: results.flatMap(result => result.reviews || []),
-    chargingVideoEnabled: results.some(result => result.chargingVideoEnabled),
+    items: result.items || [],
+    reviews: result.reviews || [],
+    chargingVideoEnabled: Boolean(result.chargingVideoEnabled),
   }
 }
 

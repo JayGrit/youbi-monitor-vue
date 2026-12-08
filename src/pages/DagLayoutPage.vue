@@ -160,7 +160,7 @@ function restore() {
 onMounted(async () => {
   try {
     types.value = (await loadDagLayoutTypes()).taskTypes
-    taskType.value = types.value.includes('podcast_new') ? 'podcast_new' : types.value[0] || ''
+    taskType.value = types.value.includes('podcast') ? 'podcast' : types.value[0] || ''
   } catch (failure) {
     error.value = failure.message
   } finally {
