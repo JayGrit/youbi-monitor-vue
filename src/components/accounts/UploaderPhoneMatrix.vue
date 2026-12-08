@@ -18,6 +18,7 @@ defineProps([
   'phoneCellListId',
   'phoneCellSaving',
   'savePhonePlatform',
+  'migratePhoneAccount',
   'togglePhoneDisabled',
   'phoneAccountOptions',
   'accountOptionText',
@@ -107,6 +108,14 @@ defineEmits(['toggle-edit-mode'])
                   {{ phoneCellDisabled(phone, platform.type) ? '启用' : '禁用' }}
                 </button>
               </div>
+              <button
+                v-if="platform.type === 'bilibili'"
+                type="button"
+                :disabled="phoneCellSaving(phone, platform.type) || phoneCellAgentBusy(phone, platform.type)"
+                @click="migratePhoneAccount(phone, platform.type)"
+              >
+                复用登录态并迁移
+              </button>
               <datalist :id="phoneCellListId(phone, platform.type)">
                 <option
                   v-for="account in phoneAccountOptions(platform.type)"

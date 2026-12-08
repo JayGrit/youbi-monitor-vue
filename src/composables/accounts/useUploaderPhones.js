@@ -79,7 +79,7 @@ export function useUploaderPhones(accountsApi, agentApi) {
   }
 
   async function runUploaderPhoneAccountScript(platform, action, topic, profileKey = '', phoneId = null, sourceTopic = '') {
-    const busyKey = `${platform}:${action}:${topic}`
+    const busyKey = `${platform}:${action}:${sourceTopic || topic}`
     uploaderPhoneAgentBusyKey.value = busyKey
     try {
       const payload = await agentApi.runAccountScript(platform, action, topic, profileKey, phoneId, sourceTopic)

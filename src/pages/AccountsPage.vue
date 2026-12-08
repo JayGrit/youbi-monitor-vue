@@ -540,6 +540,22 @@ async function runPhoneCellAction(phone, platform) {
   await props.runUploaderPhoneAccountScript(platform, 'new', normalizedKey, '', platform === 'bilibili' ? phone.id : null)
 }
 
+async function migratePhoneAccount(phone, platform) {
+  if (platform !== 'bilibili' || phoneCellAgentBusy(phone, platform) || phoneCellSaving(phone, platform)) return
+  const currentTopic = selectedPhoneAccount(phone, platform)?.topic
+  const sourceTopic = currentTopic || window.prompt('请输入要弃用的 B 站来源 topic')?.trim()
+  if (!sourceTopic) return
+
+  const topic = window.prompt('请输入新 topic', currentTopic ? '' : phoneNoteValue(phone, platform))?.trim()
+  if (!topic) return
+  if (topic.toLowerCase() === sourceTopic.toLowerCase()) {
+    window.alert('新 topic 必须与来源 topic 不同')
+    return
+  }
+  if (!window.confirm(`复用 ${sourceTopic} 的 B 站登录态，新建并绑定 ${topic}，然后弃用 ${sourceTopic}？`)) return
+  await props.runUploaderPhoneAccountScript(platform, 'new', topic, '', phone.id, sourceTopic)
+}
+
 async function savePhonePlatform(phone, platform, event) {
   const value = String(event?.target?.value || '').trim()
   const account = findPhoneAccountOption(platform, value)
@@ -658,6 +674,7 @@ async function syncPhoneAccountProfile(phone, platform) {
       :phone-cell-list-id="phoneCellListId"
       :phone-cell-saving="phoneCellSaving"
       :save-phone-platform="savePhonePlatform"
+      :migrate-phone-account="migratePhoneAccount"
       :toggle-phone-disabled="togglePhoneDisabled"
       :phone-account-options="phoneAccountOptions"
       :account-option-text="accountOptionText"
