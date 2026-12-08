@@ -1,14 +1,14 @@
 import { requestJson } from './http'
 
-export function loadNewYouthOverview() {
-  return requestJson(`${import.meta.env.BASE_URL}api/newyouth/overview`, undefined, {
+export function loadNewYouthOverview(topic) {
+  return requestJson(`${import.meta.env.BASE_URL}api/newyouth/overview?${new URLSearchParams({ topic })}`, undefined, {
     service: 'monitor',
     summary: '查询新青年播客增长',
   })
 }
 
-async function loadNewYouthUploadLists(list, summary) {
-  const result = await requestJson(`${import.meta.env.BASE_URL}distributor-api/uploads/${list}?taskType=podcast`, undefined, {
+async function loadNewYouthUploadLists(list, summary, topic) {
+  const result = await requestJson(`${import.meta.env.BASE_URL}distributor-api/uploads/${list}?${new URLSearchParams({ taskType: 'podcast', topic })}`, undefined, {
     service: 'distributor',
     summary,
   })
@@ -19,8 +19,8 @@ async function loadNewYouthUploadLists(list, summary) {
   }
 }
 
-export function loadPendingNewYouthUploads() {
-  return loadNewYouthUploadLists('pending', '查询待发表新青年视频')
+export function loadPendingNewYouthUploads(topic) {
+  return loadNewYouthUploadLists('pending', '查询待发表新青年视频', topic)
 }
 
 export function releaseNewYouthUpload(taskId) {
@@ -31,8 +31,8 @@ export function releaseNewYouthUpload(taskId) {
   }, { service: 'distributor', summary: '发表选中的新青年视频' })
 }
 
-export function loadScheduledNewYouthUploads() {
-  return loadNewYouthUploadLists('scheduled', '查询定时发表视频')
+export function loadScheduledNewYouthUploads(topic) {
+  return loadNewYouthUploadLists('scheduled', '查询定时发表视频', topic)
 }
 
 export function scheduleNewYouthUpload(taskId, startAt) {
@@ -63,8 +63,8 @@ export function submitNewYouthPodcast(payload) {
   }, { service: 'submitter', summary: '提交新青年播客准入' })
 }
 
-export function loadPendingPodcastTitleReleases() {
-  return requestJson(`${import.meta.env.BASE_URL}distributor-api/podcast-title-releases/pending`, undefined, {
+export function loadPendingPodcastTitleReleases(topic) {
+  return requestJson(`${import.meta.env.BASE_URL}distributor-api/podcast-title-releases/pending?${new URLSearchParams({ topic })}`, undefined, {
     service: 'distributor', summary: '查询待放行播客选题',
   })
 }

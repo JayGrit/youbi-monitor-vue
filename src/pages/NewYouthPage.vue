@@ -4,6 +4,7 @@ import { loadNewYouthOverview } from '../api/newYouth'
 import GrowthPieChart from '../components/new-youth/GrowthPieChart.vue'
 import FollowerBarChart from '../components/new-youth/FollowerBarChart.vue'
 
+const props = defineProps({ topic: { type: String, required: true } })
 const data = ref(null)
 const loading = ref(false)
 const error = ref('')
@@ -13,6 +14,7 @@ const formatCount = new Intl.NumberFormat('zh-CN')
 const displayCount = value => value == null ? '—' : formatCount.format(value)
 const formatNetGrowth = new Intl.NumberFormat('zh-CN', { signDisplay: 'exceptZero' })
 const followerGoal = computed(() => {
+  if (props.topic !== 'newyouth') return null
   const date = data.value?.generatedAt?.slice(0, 10)
   if (!date) return null
 
@@ -28,6 +30,7 @@ const followerGoal = computed(() => {
 const formatRevenue = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: 'CNY' })
 const displayRevenue = value => value == null ? '—' : formatRevenue.format(value)
 const revenueGoal = computed(() => {
+  if (props.topic !== 'newyouth') return null
   const date = data.value?.generatedAt?.slice(0, 10)
   if (!date?.startsWith('2026-12-')) return null
   const day = Number(date.slice(-2))
@@ -49,7 +52,7 @@ async function refresh() {
   loading.value = true
   error.value = ''
   try {
-    data.value = await loadNewYouthOverview()
+    data.value = await loadNewYouthOverview(props.topic)
   } catch (err) {
     error.value = err?.message || String(err)
   } finally {
@@ -76,7 +79,7 @@ onUnmounted(() => {
   <div class="ny-page">
     <section class="ny-hero">
       <div>
-        <span class="ny-hero-kicker">BILIBILI · NEWYOUTH</span>
+        <span class="ny-hero-kicker">BILIBILI · {{ topic === 'newyouthpod' ? '播客' : '电台' }}</span>
         <h1>新青年</h1>
         <dl v-if="data" class="ny-account-counts">
           <div><dt>当前粉丝量</dt><dd>{{ displayCount(data.followerCount) }}</dd></div>

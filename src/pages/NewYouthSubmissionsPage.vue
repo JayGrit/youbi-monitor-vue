@@ -4,6 +4,7 @@ import PodcastTitleRelease from '../components/task-flow/PodcastTitleRelease.vue
 import { loadPendingPodcastTitleReleases, loadPendingNewYouthUploads, loadScheduledNewYouthUploads, releaseNewYouthUpload, scheduleNewYouthUpload, cancelNewYouthUploadSchedule, saveNewYouthChargingVideo } from '../api/newYouth'
 import { normalizeResourceUrl } from '../utils/media'
 
+const props = defineProps({ topic: { type: String, required: true } })
 const loading = ref(false)
 
 function draftExpiryLabel(expiresAt) {
@@ -92,7 +93,7 @@ const formatScheduled = value => value ? new Intl.DateTimeFormat('zh-CN', {
 async function refreshTitleReviews() {
   releasedDuringTitleRefresh = new Set()
   try {
-    const payload = await loadPendingPodcastTitleReleases()
+    const payload = await loadPendingPodcastTitleReleases(props.topic)
     pendingTitleReviews.value = (payload.items || []).filter(item => !releasedDuringTitleRefresh.has(item.taskId))
     titleReviewsError.value = ''
   } catch (err) {
@@ -113,8 +114,8 @@ async function refresh() {
   loading.value = true
   try {
     const [uploads, scheduled] = await Promise.allSettled([
-      loadPendingNewYouthUploads(),
-      loadScheduledNewYouthUploads(),
+      loadPendingNewYouthUploads(props.topic),
+      loadScheduledNewYouthUploads(props.topic),
       refreshTitleReviews(),
     ])
     if (uploads.status === 'fulfilled') {
@@ -291,7 +292,7 @@ onUnmounted(() => {
         </li>
       </ul>
     </section>
-    <section class="ny-card ny-pending-uploads" aria-label="新建播客投稿">
+    <section v-if="topic === 'newyouth'" class="ny-card ny-pending-uploads" aria-label="新建电台投稿">
       <PodcastTitleRelease manual @released="manualSubmissionStatus = $event" />
       <p v-if="manualSubmissionStatus" role="status">{{ manualSubmissionStatus }}</p>
     </section>

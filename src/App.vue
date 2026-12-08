@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useMonitorApp } from './app/useMonitorApp'
 import PageTabs from './components/PageTabs.vue'
 import AccountsContainer from './containers/AccountsContainer.vue'
@@ -19,6 +19,9 @@ import SubmitterContainer from './containers/SubmitterContainer.vue'
 import TaskFlowContainer from './containers/TaskFlowContainer.vue'
 
 const app = useMonitorApp()
+const newYouthTopic = ref('newyouth')
+const showNewYouthSwitch = computed(() => !app.flowPageOpen
+  && ['newyouth', 'newyouth-submissions'].includes(app.activePage))
 const pageShellClass = computed(() => ['page-shell', app.flowPageOpen ? 'flow-page-shell' : ''])
 </script>
 
@@ -28,11 +31,25 @@ const pageShellClass = computed(() => ['page-shell', app.flowPageOpen ? 'flow-pa
       :active-page="app.activePage"
       :flow-page-open="app.flowPageOpen"
       @open-page="app.openPage"
-    />
+    >
+      <button
+        v-if="showNewYouthSwitch"
+        type="button"
+        class="ny-topic-switch"
+        role="switch"
+        aria-label="电台 / 播客"
+        :aria-checked="newYouthTopic === 'newyouthpod'"
+        @click="newYouthTopic = newYouthTopic === 'newyouth' ? 'newyouthpod' : 'newyouth'"
+      >
+        <span>电台</span>
+        <span class="ny-topic-switch-track" aria-hidden="true"></span>
+        <span>播客</span>
+      </button>
+    </PageTabs>
 
     <template v-if="!app.flowPageOpen">
-      <NewYouthPage v-if="app.activePage === 'newyouth'" />
-      <NewYouthSubmissionsPage v-else-if="app.activePage === 'newyouth-submissions'" />
+      <NewYouthPage v-if="app.activePage === 'newyouth'" :key="newYouthTopic" :topic="newYouthTopic" />
+      <NewYouthSubmissionsPage v-else-if="app.activePage === 'newyouth-submissions'" :key="newYouthTopic" :topic="newYouthTopic" />
       <DagLayoutPage v-else-if="app.activePage === 'dag-layouts'" />
       <MonitorContainer v-else-if="app.activePage === 'monitor'" :app="app" />
       <SubmitterContainer v-else-if="app.activePage === 'submitter'" :app="app" />

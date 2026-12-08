@@ -129,6 +129,7 @@ onUnmounted(() => document.removeEventListener('click', closeMore))
           </button>
         </div>
       </div>
+      <slot />
     </nav>
   </header>
 </template>

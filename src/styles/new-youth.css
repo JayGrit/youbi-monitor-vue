@@ -84,3 +84,44 @@
 .ny-charging-dialog select { width: 100%; }
 .ny-charging-actions { justify-content: flex-end; }
 .ny-charging-actions button.ny-publish-button { border-color: transparent; background: #247b78; }
+
+.page-tabs .ny-topic-switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.ny-topic-switch-track {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: #636366;
+  transition: background-color .18s ease;
+}
+
+.ny-topic-switch-track::after {
+  position: absolute;
+  inset: 3px auto auto 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #0005;
+  content: "";
+  transition: transform .18s ease;
+}
+
+.ny-topic-switch[aria-checked="true"] .ny-topic-switch-track { background: #30d158; }
+.ny-topic-switch[aria-checked="true"] .ny-topic-switch-track::after { transform: translateX(18px); }
+.ny-topic-switch[aria-checked="true"] span:first-child,
+.ny-topic-switch[aria-checked="false"] span:last-child { color: #b3b3b8; }
+
+@media (max-width: 640px) {
+  .page-tabs .ny-topic-switch { gap: 4px; padding-inline: 0; }
+}
