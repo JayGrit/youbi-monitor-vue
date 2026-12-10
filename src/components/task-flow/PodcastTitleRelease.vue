@@ -34,11 +34,20 @@ const argumentSections = computed(() => headings.map(heading => ({
   text: outline.value[heading],
 })))
 const titleLines = computed(() => lines.value.map(line => line.trim()).filter(Boolean))
+const titleLineDifference = computed(() => {
+  if (titleLines.value.length < 2) return 0
+  const lengths = titleLines.value.map(line => Array.from(line).length)
+  return Math.max(...lengths) - Math.min(...lengths)
+})
+const titleLengthError = computed(() =>
+  (!props.manual || !sourceUrl.value) && titleLineDifference.value > 4
+    ? '标题最长行与最短行最多相差 4 个字符（含标点）'
+    : '')
 const filledSections = computed(() => headings.filter(heading => outline.value[heading]?.trim()).length)
 const canEdit = computed(() => !saving.value
   && (props.manual || (record.value?.status === 'pending' && !record.value.podcastId)))
 const canSubmit = computed(() => {
-  if (!canEdit.value) return false
+  if (!canEdit.value || titleLengthError.value) return false
   if (props.manual) {
     return Boolean(sourceUrl.value) || (titleLines.value.length >= 2
       && (filledSections.value === 0 || filledSections.value === headings.length))
@@ -179,12 +188,14 @@ watch([() => props.taskStatus, () => props.gateStatus], () => {
           :aria-label="`输出标题第 ${index + 1} 行`"
           :placeholder="manual ? `标题第 ${index + 1} 行` : index === 2 ? '可选' : ''"
           :disabled="!canEdit"
+          :aria-invalid="Boolean(titleLengthError)"
           @input="editing = true"
         />
       </div>
     </div>
     <small v-if="manual && sourceUrl">原视频投稿后会下载音频并转写，生成的选题将在「话题准入」中等待确认。</small>
     <small v-else-if="manual">标题填写两到三行。三段论留空时，准入后根据标题自动生成。</small>
+    <p v-if="canEdit && titleLengthError" class="review-error" role="alert">{{ titleLengthError }}</p>
     <p v-if="error" class="review-error" role="alert">{{ error }}</p>
   </form>
 </template>
