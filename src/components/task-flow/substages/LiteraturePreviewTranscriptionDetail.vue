@@ -6,13 +6,34 @@ const props = defineProps({
   context: { type: Object, required: true },
 })
 
-const status = computed(() => props.context.selectedTaskProgress?.routeNodes?.find(
+const nodes = computed(() => props.context.selectedTaskProgress?.routeNodes || [])
+const status = computed(() => nodes.value.find(
   node => node.stage === 'publisher' && node.subStage === props.context.subStage,
 )?.status)
+const metadataSucceeded = computed(() => nodes.value.some(
+  node => node.stage === 'downloader' && node.subStage === 'metadata' && node.status === 'success',
+))
+const platformSubtitles = computed(() => {
+  if (!metadataSucceeded.value) return []
+  const rows = props.context.stageTableRows(props.context.stage, 'product_literature_preview_subtitle')
+  return rows.filter(row => row.txt_url).map(row => ({
+    language: row.language,
+    label: row.language === 'zh' ? '中文' : '英文',
+    url: normalizeResourceUrl(row.txt_url),
+  })).sort((left, right) => right.language.localeCompare(left.language))
+})
+const selectedLanguage = ref('')
+const selectedSubtitle = computed(() =>
+  platformSubtitles.value.find(row => row.language === selectedLanguage.value) || platformSubtitles.value[0],
+)
 const transcriptUrl = computed(() => {
+  if (selectedSubtitle.value) return selectedSubtitle.value.url
   if (status.value !== 'success') return ''
   return normalizeResourceUrl(props.context.flow?.taskInfo?.source_transcript_txt_url)
 })
+const downloadName = computed(() =>
+  selectedSubtitle.value ? `source_subtitle_${selectedSubtitle.value.language}.txt` : 'source_transcription.txt',
+)
 const text = ref('')
 const loading = ref(false)
 const error = ref('')
@@ -40,7 +61,14 @@ watch([transcriptUrl, retry], async ([url], _previous, onCleanup) => {
 
 <template>
   <section class="literature-preview-text" aria-label="转写文本">
-    <a v-if="transcriptUrl" :href="transcriptUrl" download="source_transcription.txt">下载 TXT</a>
+    <label v-if="platformSubtitles.length > 1">
+      字幕语言
+      <select :value="selectedSubtitle?.language" @change="selectedLanguage = $event.target.value">
+        <option v-for="item in platformSubtitles" :key="item.language" :value="item.language">{{ item.label }}</option>
+      </select>
+    </label>
+    <p v-if="selectedSubtitle">平台字幕 · {{ selectedSubtitle.label }}</p>
+    <a v-if="transcriptUrl" :href="transcriptUrl" :download="downloadName">下载 TXT</a>
     <p v-if="loading" role="status">正在加载转写文本…</p>
     <template v-else-if="error">
       <p role="alert">{{ error }}</p>
