@@ -102,6 +102,7 @@ export const stageNameText = {
 }
 
 export const subStageNameText = {
+  literature_preview_transcription: 'Groq 音频转写',
   main: 'Main',
   metadata: 'Metadata',
   video: 'Video',

@@ -84,10 +84,10 @@ export function createSubmitterApi(submitterApiBase, service = 'submitter') {
       return requestJson(`${submitterApiBase}/monitor`, undefined, describe('查询Submitter采集监控'))
     },
 
-    submitVideo(rowId) {
+    submitVideo(rowId, literaturePreview = false) {
       return postSubmitterJsonWithRetry(
         `${submitterApiBase}/videos/${encodeURIComponent(rowId)}/submit`,
-        {},
+        { literaturePreview },
         describe('提交候选视频入YouBi'),
         { acceptAlreadySubmitted: true },
       )

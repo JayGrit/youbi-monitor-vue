@@ -329,6 +329,24 @@ const emit = defineEmits([
               <td class="submitter-action-col" data-label="操作">
                 <div class="submitter-action-buttons">
                   <button
+                    v-if="submitterFieldValue(item, 'submission_task_type') === 'literature_preview'
+                      && submitterSubmissionStatus(item) !== 'rejected'
+                      && submitterUploadFilter !== 'pending'"
+                    type="button"
+                    class="submitter-upload-button"
+                    :disabled="Boolean(submitterFieldValue(item, 'literature_preview_submission_id'))
+                      || Boolean(submitterSubmittingId) || Boolean(submitterRejectingId) || submitterBatchSubmitting"
+                    @click="submitVideoToYoubi(item, true)"
+                  >
+                    {{ ({
+                      ready: '文学预览待执行',
+                      running: '文学预览准入中',
+                      success: '文学预览已准入',
+                      failed: '文学预览投稿失败',
+                    })[submitterFieldValue(item, 'literature_preview_submission_status')] || '提交文学预览' }}
+                  </button>
+                  <button
+                    v-else
                     type="button"
                     :class="['submitter-upload-button', { submitted: submitterSubmissionStatus(item) === 'uploaded' }]"
                     :disabled="submitterUploadFilter === 'pending'

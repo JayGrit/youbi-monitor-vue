@@ -11,6 +11,7 @@ import DemucsMainDetail from './DemucsMainDetail.vue'
 import DownloaderMainDetail from './DownloaderMainDetail.vue'
 import DownloaderMetadataDetail from './DownloaderMetadataDetail.vue'
 import PublisherImageGenerationDetail from './PublisherImageGenerationDetail.vue'
+import LiteraturePreviewTranscriptionDetail from './LiteraturePreviewTranscriptionDetail.vue'
 import PublisherMainDetail from './PublisherMainDetail.vue'
 import PublisherCoverGenerationDetail from './PublisherCoverGenerationDetail.vue'
 import PublisherPublishMetadataDetail from './PublisherPublishMetadataDetail.vue'
@@ -85,6 +86,7 @@ const detailComponents = {
   'downloader:video': DownloaderMainDetail,
   'downloader:audio': DownloaderMainDetail,
   'publisher:image_generation': PublisherImageGenerationDetail,
+  'publisher:literature_preview_transcription': LiteraturePreviewTranscriptionDetail,
   'publisher:main': PublisherMainDetail,
   'publisher:cover_generation': PublisherCoverGenerationDetail,
   'publisher:publish_metadata': PublisherPublishMetadataDetail,

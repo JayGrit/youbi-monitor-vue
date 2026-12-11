@@ -17,13 +17,21 @@ export function useSubmitterActions({
   removeSubmitterSelection,
   loadSubmitterVideos,
 }) {
-  async function submitVideoToYoubi(item) {
+  async function submitVideoToYoubi(item, literaturePreview = false) {
     const rowId = submitterFieldValue(item, 'id')
-    if (!rowId || submitterSubmissionStatus(item) !== 'unuploaded' || submitterSubmittingId.value || submitterRejectingId.value || submitterBatchSubmitting.value) return
+    if (!rowId || (!literaturePreview && submitterSubmissionStatus(item) !== 'unuploaded') || submitterSubmittingId.value || submitterRejectingId.value || submitterBatchSubmitting.value) return
     submitterSubmittingId.value = String(rowId)
     submitterError.value = ''
     try {
-      const payload = await submitterApi.submitVideo(rowId)
+      const payload = await submitterApi.submitVideo(rowId, literaturePreview)
+      if (payload.task_type === 'literature_preview') {
+        Object.assign(item, {
+          literature_preview_submission_id: payload.submission_id,
+          literature_preview_submission_status: item.literature_preview_submission_status || 'ready',
+        })
+        submitterMessage.value = payload.already_submitted ? '该视频已提交文学预览。' : '已提交文学预览。'
+        return
+      }
       Object.assign(item, {
         ydbi_submitted: 1,
         ydbi_submission_status: 'pending',
@@ -50,6 +58,7 @@ export function useSubmitterActions({
     submitterError.value = ''
     submitterMessage.value = `正在批量投稿 ${formatNumber(selectedIds.length)} 条素材...`
     const processedIds = new Set()
+    let previews = 0
     const failedMessages = []
     let skipped = 0
     try {
@@ -61,6 +70,18 @@ export function useSubmitterActions({
         }
         try {
           const payload = await submitterApi.submitVideo(rowId)
+          if (payload.task_type === 'literature_preview') {
+            if (payload.already_submitted) {
+              skipped += 1
+            } else {
+              previews += 1
+            }
+            Object.assign(item, {
+              literature_preview_submission_id: payload.submission_id,
+              literature_preview_submission_status: item.literature_preview_submission_status || 'ready',
+            })
+            continue
+          }
           Object.assign(item, {
             ydbi_submitted: 1,
             ydbi_submission_status: 'pending',
@@ -77,7 +98,7 @@ export function useSubmitterActions({
       if (processedIds.size) {
         removeSubmittedRows([...processedIds], submitterTotal)
       }
-      const parts = [`已投稿 ${formatNumber(processedIds.size)} 条到 YouBi 待执行队列`]
+      const parts = [`已投稿 ${formatNumber(processedIds.size + previews)} 条到 YouBi 待执行队列`]
       if (skipped) parts.push(`跳过 ${formatNumber(skipped)} 条`)
       if (failedMessages.length) parts.push(`失败 ${formatNumber(failedMessages.length)} 条`)
       submitterMessage.value = `${parts.join('，')}。`
