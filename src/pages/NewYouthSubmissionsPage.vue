@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import NewYouthChargingVideos from '../components/NewYouthChargingVideos.vue'
 import PodcastTitleRelease from '../components/task-flow/PodcastTitleRelease.vue'
 import { loadPendingPodcastTitleReleases, loadPendingNewYouthUploads, loadScheduledNewYouthUploads, releaseNewYouthUpload, scheduleNewYouthUpload, cancelNewYouthUploadSchedule, saveNewYouthChargingVideo } from '../api/newYouth'
 import { normalizeResourceUrl } from '../utils/media'
@@ -220,12 +221,12 @@ onUnmounted(() => {
         <li v-for="item in pendingUploads" :key="item.taskId" class="ny-pending-row">
           <img v-if="item.coverUrl" class="ny-pending-cover" :src="normalizeResourceUrl(item.coverUrl)" alt="" loading="lazy" />
           <div v-else class="ny-pending-cover ny-pending-cover-empty">无封面</div>
-          <div class="ny-pending-title" :title="item.title">{{ item.title }} <small v-if="item.isChargingVideo">充电 · {{ item.chargingAmountYuan }} 元</small><small v-if="item.draftExpiresAtUtc" class="ny-draft-expiry">{{ draftExpiryLabel(item.draftExpiresAtUtc) }}</small></div>
+          <div class="ny-pending-title" :title="item.title">{{ item.title }} <small v-if="props.topic !== 'newyouth' && item.isChargingVideo">充电 · {{ item.chargingAmountYuan }} 元</small><small v-if="item.draftExpiresAtUtc" class="ny-draft-expiry">{{ draftExpiryLabel(item.draftExpiresAtUtc) }}</small></div>
           <div class="ny-pending-actions">
             <button type="button" class="ny-publish-button" :disabled="Boolean(publishingTaskId)" @click="publishUpload(item.taskId)">
               {{ publishingTaskId === item.taskId ? '提交中…' : '放行发表' }}
             </button>
-            <button v-if="item.supportsCharging" type="button" class="ny-publish-button" :disabled="Boolean(publishingTaskId)" @click="editCharging(item)">{{ item.isChargingVideo ? '修改充电设置' : '设为充电视频' }}</button>
+            <button v-if="props.topic !== 'newyouth' && item.supportsCharging" type="button" class="ny-publish-button" :disabled="Boolean(publishingTaskId)" @click="editCharging(item)">{{ item.isChargingVideo ? '修改充电设置' : '设为充电视频' }}</button>
             <button type="button" class="ny-publish-button" :disabled="Boolean(publishingTaskId)" @click="editSchedule(item)">定时发表</button>
           </div>
           <div v-if="editingTaskId === item.taskId" class="ny-schedule-editor">
@@ -259,9 +260,9 @@ onUnmounted(() => {
         <li v-for="item in scheduledVideos" :key="item.taskId" class="ny-pending-row">
           <img v-if="item.coverUrl" class="ny-pending-cover" :src="normalizeResourceUrl(item.coverUrl)" alt="" loading="lazy" />
           <div v-else class="ny-pending-cover ny-pending-cover-empty">无封面</div>
-          <div class="ny-pending-title" :title="item.title">{{ item.title }} <small v-if="item.isChargingVideo">充电 · {{ item.chargingAmountYuan }} 元</small><small v-if="item.draftExpiresAtUtc" class="ny-draft-expiry">{{ draftExpiryLabel(item.draftExpiresAtUtc) }}</small><small> {{ formatScheduled(item.dispatchAtUtc) }} · {{ item.scheduleState === 'missed' ? (item.errorMessage || '定时发表失败') : item.scheduleState === 'queued' ? '已进入投稿队列' : item.scheduleState === 'waiting' ? '到点等待接纳' : '等待定时发表' }}</small></div>
+          <div class="ny-pending-title" :title="item.title">{{ item.title }} <small v-if="props.topic !== 'newyouth' && item.isChargingVideo">充电 · {{ item.chargingAmountYuan }} 元</small><small v-if="item.draftExpiresAtUtc" class="ny-draft-expiry">{{ draftExpiryLabel(item.draftExpiresAtUtc) }}</small><small> {{ formatScheduled(item.dispatchAtUtc) }} · {{ item.scheduleState === 'missed' ? (item.errorMessage || '定时发表失败') : item.scheduleState === 'queued' ? '已进入投稿队列' : item.scheduleState === 'waiting' ? '到点等待接纳' : '等待定时发表' }}</small></div>
           <div v-if="item.scheduleState !== 'missed'" class="ny-pending-actions">
-            <button v-if="item.supportsCharging && !item.isReview && item.scheduleState !== 'queued' && item.stageStatus !== 'running'" type="button" class="ny-publish-button" :disabled="Boolean(publishingTaskId)" @click="editCharging(item)">{{ item.isChargingVideo ? '修改充电设置' : '设为充电视频' }}</button>
+            <button v-if="props.topic !== 'newyouth' && item.supportsCharging && !item.isReview && item.scheduleState !== 'queued' && item.stageStatus !== 'running'" type="button" class="ny-publish-button" :disabled="Boolean(publishingTaskId)" @click="editCharging(item)">{{ item.isChargingVideo ? '修改充电设置' : '设为充电视频' }}</button>
             <button v-if="item.isReview" type="button" class="ny-publish-button" :disabled="Boolean(publishingTaskId)" @click="publishUpload(item.taskId)">立即投递</button>
             <button type="button" class="ny-publish-button" :disabled="Boolean(publishingTaskId)" @click="editSchedule(item)">改期</button>
             <button type="button" class="ny-publish-button" :disabled="Boolean(publishingTaskId)" @click="cancelSchedule(item.taskId)">取消</button>
@@ -315,5 +316,6 @@ onUnmounted(() => {
         </div>
       </form>
     </dialog>
+    <NewYouthChargingVideos v-if="props.topic === 'newyouth'" />
   </div>
 </template>
