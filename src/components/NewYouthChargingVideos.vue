@@ -28,10 +28,17 @@ async function refresh() {
 async function inspect(item) {
   selected.value = item.taskId
   subtitles.value = null
+  tiers.value = []
   error.value = ''
   try {
     const result = await requestJson(`${base}api/newyouth/charging-videos/${encodeURIComponent(item.taskId)}/subtitles`)
-    if (selected.value === item.taskId) subtitles.value = result
+    if (selected.value !== item.taskId) return
+    subtitles.value = result
+    const query = new URLSearchParams({ taskId: item.taskId })
+    const response = await requestJson(`${base}distributor-api/podcasts/charging-conversion/tiers?${query}`)
+    if (selected.value !== item.taskId) return
+    tiers.value = response.tiers || []
+    if (tiers.value.length) amount.value = tiers.value[0]
   } catch (err) {
     error.value = err.message
   }
@@ -70,16 +77,7 @@ watch(decision, () => {
   selected.value = ''
   refresh()
 })
-onMounted(async () => {
-  await refresh()
-  try {
-    const response = await requestJson(`${base}distributor-api/podcasts/charging-conversion/tiers`)
-    tiers.value = response.tiers || []
-    if (tiers.value.length) amount.value = tiers.value[0]
-  } catch (err) {
-    error.value = err.message
-  }
-})
+onMounted(refresh)
 </script>
 
 <template>
